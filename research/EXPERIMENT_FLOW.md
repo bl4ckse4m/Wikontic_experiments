@@ -25,10 +25,10 @@ flowchart TD
     end
     API["api_client.py: один запрос к выбранному API"]
 
-    PROM["Общие промпты: baseline_fixed, coverage, fewshot, AutoOntik"]
+    PROM["Промпты новых запусков: baseline_fixed, coverage v2, fewshot v2, AutoOntik"]
 
     subgraph GP["A1. Четыре промпта для gpt-oss"]
-        P["Сохранённые выдачи gpt-oss: answers_complete.jsonl"]
+        P["Выдачи gpt-oss для сравнения<br/>coverage и fewshot — v2"]
         SG["200 списков gpt-oss: 50 абзацев × 4 промпта"]
         JG["Claude: 4 отдельных вызова на абзац<br/>по одному на полный список gpt-oss"]
         TG["Таблица gpt-oss: Precision и размер выдачи на 50 абзацах"]
@@ -105,7 +105,7 @@ flowchart TD
 
 **Сравнение промптов:** используем [одни и те же 50 абзацев](../runs/prompt_comparison/sample50.json) и четыре одинаковых промпта для обеих моделей извлечения. На абзац приходится четыре отдельных списка gpt-oss и четыре модели B. Claude получает исходный абзац и один полный список за запрос. Он не видит название промпта, модель извлечения и другие списки. Длинные списки не дробим, метки между списками не переносим. Сырые ответы и ошибки сохраняем; пропущенная метка не равна `0`.
 
-**Что уже есть:** для gpt-oss готовы [200 списков с 2 266 триплетами](../runs/prompt_comparison/answers_complete.jsonl). Qwen3-235B сейчас недоступен, модель B не определена. Сохранённые [ответы Qwen](../data/answers/qwen_paragraph.jsonl) не пересекаются с `sample50.json` и не заменяют новую выдачу. Строки со статусом `ok` в файлах извлечения — кандидаты, а не метки Claude.
+**Что уже есть:** для gpt-oss сохранены [200 списков с 2 266 триплетами](../runs/prompt_comparison/answers_complete.jsonl). В них `coverage` и `fewshot` получены с v1; для сравнения актуальных промптов нужны новые выдачи по v2. Qwen3-235B сейчас недоступен, модель B не определена. Сохранённые [ответы Qwen](../data/answers/qwen_paragraph.jsonl) не пересекаются с `sample50.json` и не заменяют новую выдачу. Строки со статусом `ok` в файлах извлечения — кандидаты, а не метки Claude.
 
 **Основные таблицы:** для каждой модели отдельно считаем Precision и размер выдачи (всего триплетов и в среднем на абзац) на тех же 50 абзацах. Выбранные промпты могут совпасть или различаться. Если различия не позволяют уверенно выбрать победителя, так и фиксируем. Размер выдачи gpt-oss на всех 1 863 абзацах — справочно, не вместо показателя на выборке. Размер выдачи сам по себе не измеряет полноту.
 
@@ -113,6 +113,6 @@ flowchart TD
 
 **Claude проверяет только подтверждённость по тексту**, в одиночных и объединённых списках. Отдельной проверки дублей нет: размер выдачи и число подтверждённых триплетов не называем числом уникальных фактов или полнотой.
 
-Исходные промпты: [`baseline_fixed`](../prompts/baseline_fixed/propmt_1_types_qualifiers_fixed.txt), [`coverage`](../prompts/candidates/coverage_v1.txt), [`fewshot`](../prompts/candidates/fewshot_v1.txt), [`AutoOntik`](../prompts/autoontik/prompt_1_with_types_and_qualifiers.txt). Код: [`extraction.py`](../src/wikontic_exp/extraction.py), [`judging.py`](../src/wikontic_exp/judging.py), [`run_judging.py`](../scripts/run_judging.py). У исторической выдачи AutoOntik другой маршрут API; это ограничивает вывод о чистом эффекте промпта.
+Промпты новых запусков: [`baseline_fixed`](../prompts/baseline_fixed/propmt_1_types_qualifiers_fixed.txt), [`coverage` v2](../prompts/candidates/coverage_v2.txt), [`fewshot` v2](../prompts/candidates/fewshot_v2.txt), [`AutoOntik`](../prompts/autoontik/prompt_1_with_types_and_qualifiers.txt). Код: [`extraction.py`](../src/wikontic_exp/extraction.py), [`judging.py`](../src/wikontic_exp/judging.py), [`run_judging.py`](../scripts/run_judging.py). У исторической выдачи AutoOntik другой маршрут API; это ограничивает вывод о чистом эффекте промпта.
 
 Для импорта в [draw.io](https://app.diagrams.net/) скопируйте содержимое блока от `flowchart TD` до последней стрелки без обратных кавычек и вставьте через **Arrange → Insert → Mermaid**.

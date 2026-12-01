@@ -7,16 +7,20 @@ train (`tuning`, 100 вопросов и 1 863 уникальных абзац
 ответа и соседних абзацев. Шаблон запроса — `render_messages()` из
 [`extraction.py`](../src/wikontic_exp/extraction.py).
 
-## Четыре промпта
+## Четыре промпта для новых запусков
 
 | Метод | Файл |
 |---|---|
 | `baseline_fixed` | [`propmt_1_types_qualifiers_fixed.txt`](../prompts/baseline_fixed/propmt_1_types_qualifiers_fixed.txt) |
-| `coverage` | [`coverage_v1.txt`](../prompts/candidates/coverage_v1.txt) |
-| `fewshot` | [`fewshot_v1.txt`](../prompts/candidates/fewshot_v1.txt) |
+| `coverage` | [`coverage_v2.txt`](../prompts/candidates/coverage_v2.txt) |
+| `fewshot` | [`fewshot_v2.txt`](../prompts/candidates/fewshot_v2.txt) |
 | `autoontik` | [промпт AutoOntik](../prompts/autoontik/prompt_1_with_types_and_qualifiers.txt) |
 
 ## Как получены сохранённые ответы
+
+Сохранённые ответы `coverage` и `fewshot` получены с
+[`coverage_v1.txt`](../prompts/candidates/coverage_v1.txt) и
+[`fewshot_v1.txt`](../prompts/candidates/fewshot_v1.txt).
 
 | Выдачи | ID модели и маршрут | Настройки и объём |
 |---|---|---|
@@ -89,8 +93,8 @@ Qwen3-235B сейчас недоступен. [`runs/qwen_tuning/`](../runs/qwen
 параметры, хеш endpoint, версии и хеши кода. В `jobs/` сохраняются запросы,
 необработанные тела ответов, токены и стоимость, если их вернул API, а также
 статусы и разобранные триплеты. `answers.jsonl` — сводка завершённых пар со
-ссылками на исходные попытки. Ключи не записываются. Для изменения настроек или
-маршрута нужна новая папка запуска.
+ссылками на исходные попытки. Ключи не записываются. Для изменения настроек,
+маршрута или версии промпта нужна новая папка запуска (`--out-dir`).
 
 ## Как сравниваем
 
@@ -103,7 +107,8 @@ Claude проверяет **один полный список на запрос
 
 ### Разметка подтверждённости и таблица
 
-Для сохранённых выдач gpt-oss следующий вызов покажет план на 200 списков:
+Для сохранённых выдач gpt-oss (с v1 для `coverage` и `fewshot`) следующий
+вызов покажет план на 200 списков:
 
 ```bash
 .venv/bin/python scripts/run_judging.py \

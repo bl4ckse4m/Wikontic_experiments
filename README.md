@@ -4,7 +4,7 @@
 
 ## Текущее сравнение
 
-1. Сравниваем четыре промпта — [`baseline_fixed`](prompts/baseline_fixed/propmt_1_types_qualifiers_fixed.txt), [`coverage`](prompts/candidates/coverage_v1.txt), [`fewshot`](prompts/candidates/fewshot_v1.txt) и [`autoontik`](prompts/autoontik/prompt_1_with_types_and_qualifiers.txt) — на [одних и тех же 50 абзацах](runs/prompt_comparison/sample50.json). Промпт выбираем **отдельно для gpt-oss и второй модели института (модель B)**. Для gpt-oss готовы [все 200 списков](runs/prompt_comparison/answers_complete.jsonl) на этой выборке (2 266 триплетов). Модель B пока не выбрана: прежний Qwen3-235B вернул HTTP 404, а его сохранённый пилот не пересекается с выборкой. Разметка текущей выборки ещё не завершена.
+1. Для новых запусков используем четыре промпта — [`baseline_fixed`](prompts/baseline_fixed/propmt_1_types_qualifiers_fixed.txt), [`coverage` v2](prompts/candidates/coverage_v2.txt), [`fewshot` v2](prompts/candidates/fewshot_v2.txt) и [`autoontik`](prompts/autoontik/prompt_1_with_types_and_qualifiers.txt) — на [одних и тех же 50 абзацах](runs/prompt_comparison/sample50.json). Промпт выбираем **отдельно для gpt-oss и второй модели института (модель B)**. В [200 сохранённых списках gpt-oss](runs/prompt_comparison/answers_complete.jsonl) для этой выборки (2 266 триплетов) `coverage` и `fewshot` получены с v1; выдачи по v2 ещё нужно получить. Модель B пока не выбрана: прежний Qwen3-235B вернул HTTP 404, а его сохранённый пилот не пересекается с выборкой.
 2. Claude получает заголовок, абзац и **один полный список** за запрос. Названия промпта и модели извлечения не передаются. Сравниваем размер выдачи, число подтверждённых триплетов и **Precision** — долю подтверждённых — на одних и тех же абзацах. Для исторического `autoontik` использован другой маршрут API (OpenRouter); различия с другими историческими выдачами нельзя приписать только промпту.
 3. После выбора промптов складываем одиночные списки обеих моделей. Каждая модель института по отдельности группирует **один и тот же пул в том же порядке**, а итоговый список состоит из исходных представителей групп. Claude проверяет только подтверждённость, **не дубли**. Смысловую уникальность и полноту не измеряем.
 
@@ -18,7 +18,7 @@
 python -m pip install -e .
 ```
 
-Проверить план оценки gpt-oss **без вызовов API**:
+Проверить план оценки сохранённых выдач gpt-oss **без вызовов API**:
 
 ```bash
 python scripts/run_judging.py \

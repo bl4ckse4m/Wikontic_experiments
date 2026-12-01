@@ -26,8 +26,8 @@ MODELS = {
 }
 PROMPTS = {
     "baseline_fixed": "prompts/baseline_fixed/propmt_1_types_qualifiers_fixed.txt",
-    "coverage": "prompts/candidates/coverage_v1.txt",
-    "fewshot": "prompts/candidates/fewshot_v1.txt",
+    "coverage": "prompts/candidates/coverage_v2.txt",
+    "fewshot": "prompts/candidates/fewshot_v2.txt",
     "autoontik": "prompts/autoontik/prompt_1_with_types_and_qualifiers.txt",
 }
 TERMINAL = {"ok", "invalid_output", "truncated"}
