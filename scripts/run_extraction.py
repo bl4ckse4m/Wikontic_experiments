@@ -1,4 +1,4 @@
-"""Последовательный запуск извлечения на сервере института."""
+"""Run extraction sequentially on the institute endpoint or on OpenRouter."""
 
 import argparse
 import fcntl
@@ -24,6 +24,7 @@ MODELS = {
     "gpt-oss": "Openai/Gpt-oss-120b",
     "qwen": "Qwen/Qwen3-235B-A22B-Instruct-2507",
 }
+OPENROUTER_GPT_OSS = "openai/gpt-oss-120b"
 PROMPTS = {
     "baseline_fixed": "prompts/baseline_fixed/propmt_1_types_qualifiers_fixed.txt",
     "coverage": "prompts/candidates/coverage_v2.txt",
@@ -52,7 +53,7 @@ def sample_ids(path):
     return json.loads(path.read_bytes())["input_ids"]
 
 
-def build_plan(args):
+def build_plan(args, *, openrouter_provider=None):
     data = INPUTS.read_bytes()
     rows = [json.loads(line) for line in data.splitlines() if line.strip()]
     sources = {row["input_id"]: row for row in rows}
@@ -79,8 +80,8 @@ def build_plan(args):
         prompts[method] = {"path": path, "sha256": sha(raw), "text": raw.decode("utf-8")}
 
     config = {
-        "model": args.model_id if args.model_id is not None else MODELS[args.model],
-        "route": "institute",
+        "model": OPENROUTER_GPT_OSS if openrouter_provider else (args.model_id or MODELS[args.model]),
+        "route": "openrouter" if openrouter_provider else "institute",
         "sources_sha256": sha(data),
         "input_ids": ids,
         "prompts": prompts,
@@ -96,6 +97,12 @@ def build_plan(args):
             for path in (__file__, api_client.__file__, extraction.__file__)
         },
     }
+    if openrouter_provider:
+        config["provider"] = {
+            "order": [openrouter_provider],
+            "allow_fallbacks": False,
+            "require_parameters": True,
+        }
     return config, sources
 
 
@@ -169,6 +176,8 @@ def run_job(job, source, method, config, base_url, key, previous):
         request, result = attempt_paths(job, i + 1)
         request.parent.mkdir(parents=True, exist_ok=False)
         params = {"temperature": config["temperature"], "max_tokens": config["max_tokens"][i]}
+        if "provider" in config:
+            params["provider"] = config["provider"]
         started = datetime.now(timezone.utc).isoformat()
         save(request, dump({"started_utc": started, "model": model, "messages": messages, **params}))
 
@@ -224,7 +233,14 @@ def export(out, config, finished):
 
 
 def execute(args, config, sources):
-    base_url, key = _read_credentials(args.creds_file)
+    if config["route"] == "openrouter":
+        if __package__:
+            from . import run_judging
+        else:
+            import run_judging
+        base_url, key = run_judging.JUDGE_URL, run_judging.read_openrouter_key(args.creds_file)
+    else:
+        base_url, key = _read_credentials(args.creds_file)
     config["endpoint_sha256"] = sha(base_url.rstrip("/").encode("utf-8"))
     out = args.out_dir
     out.mkdir(parents=True, exist_ok=True)
@@ -274,6 +290,7 @@ def main():
     identity = parser.add_mutually_exclusive_group(required=True)
     identity.add_argument("--model", choices=MODELS)
     identity.add_argument("--model-id", help="точный ID новой модели на сервере института")
+    identity.add_argument("--openrouter-provider", help="Run gpt-oss-120b on an exact OpenRouter provider slug")
     parser.add_argument("--prompt", choices=PROMPTS, action="append")
     selection = parser.add_mutually_exclusive_group(required=True)
     selection.add_argument("--all", action="store_true", help="весь tuning")
@@ -291,6 +308,8 @@ def main():
     args = parser.parse_args()
     if args.model_id is not None and (not args.model_id or any(c.isspace() for c in args.model_id)):
         parser.error("--model-id должен содержать непустой ID без пробелов")
+    if args.openrouter_provider is not None and not re.fullmatch(r"[a-z0-9][a-z0-9/-]*", args.openrouter_provider):
+        parser.error("--openrouter-provider must be a provider slug, optionally with an endpoint variant")
     if args.sample_first and not args.all:
         parser.error("--sample-first требует --all")
     if not 0 < args.max_tokens < args.retry_max_tokens:
@@ -300,7 +319,7 @@ def main():
             or (args.limit is not None and args.limit < 1)):
         parser.error("недопустимы temperature, timeout или limit")
 
-    config, sources = build_plan(args)
+    config, sources = build_plan(args, openrouter_provider=args.openrouter_provider)
     print(f"{config['model']}: {len(config['input_ids'])} абзацев × {len(config['prompts'])} промпта"
           f" = {len(config['input_ids']) * len(config['prompts'])} пар до повторов", flush=True)
     if args.execute:
